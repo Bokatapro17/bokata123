@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Field Goal Retro</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0b1220;
+  color: white;
+  text-align: center;
+}
+
+.screen { display: none; padding: 20px; }
+.active { display: block; }
+
+button {
+  padding: 10px 12px;
+  margin: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#teams {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 500px;
+  margin: auto;
+}
+
+#field {
+  margin: 20px auto;
+  width: 90%;
+  max-width: 600px;
+  height: 320px;
+  background: linear-gradient(#2e7d32, #1b5e20);
+  border: 3px solid white;
+  position: relative;
+  overflow: hidden;
+  perspective: 600px;
+}
+
+.goal {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 160px;
+  height: 25px;
+  border: 3px solid yellow;
+}
+
+.ball {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 28px;
+}
+
+.bar {
+  width: 220px;
+  height: 18px;
+  background: #444;
+  margin: 10px auto;
+  position: relative;
+}
+
+.indicator {
+  width: 10px;
+  height: 18px;
+  background: red;
+  position: absolute;
+  left: 0;
+}
+
+.wind {
+  margin-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen active">
+  <h1>Field Goal Retro</h1>
+  <p>Elige tu equipo NFL</p>
+  <div id="teams"></div>
+  <p>Mejor racha: <span id="bestStreak">0</span></p>
+</div>
+
+<div id="game" class="screen">
+  <h2 id="teamName"></h2>
+  <p>Racha: <span id="streak">0</span></p>
+  <p class="wind">Viento: <span id="wind"></span></p>
+
+  <div id="field">
+    <div class="goal"></div>
+    <div class="ball">🏈</div>
+  </div>
+
+  <div class="bar">
+    <div class="indicator" id="indicator"></div>
+  </div>
+
+  <button onclick="kick()">Patear</button>
+  <p id="result"></p>
+</div>
+
+<script>
+const teams = [
+"Kansas City Chiefs","Dallas Cowboys","New England Patriots",
+"San Francisco 49ers","Green Bay Packers","Miami Dolphins",
+"Philadelphia Eagles","Chicago Bears","Denver Broncos","Seattle Seahawks"
+];
+
+let position = 0;
+let direction = 1;
+let interval;
+let streak = 0;
+let best = localStorage.getItem('bestStreak') || 0;
+let wind = 0;
+
+const teamsDiv = document.getElementById('teams');
+document.getElementById('bestStreak').innerText = best;
+
+teams.forEach(t => {
+  const btn = document.createElement('button');
+  btn.innerText = t;
+  btn.onclick = () => startGame(t);
+  teamsDiv.appendChild(btn);
+});
+
+function startGame(team) {
+  document.getElementById('menu').classList.remove('active');
+  document.getElementById('game').classList.add('active');
+  document.getElementById('teamName').innerText = team;
+  resetKick();
+}
+
+function startIndicator() {
+  const ind = document.getElementById('indicator');
+  position = 0;
+  direction = 1;
+
+  interval = setInterval(() => {
+    position += direction * (2 + Math.random()*1.5);
+    if (position > 210 || position < 0) direction *= -1;
+    ind.style.left = position + 'px';
+  }, 12);
+}
+
+function newWind() {
+  wind = Math.floor(Math.random() * 11) - 5;
+  document.getElementById('wind').innerText = wind;
+}
+
+function kick() {
+  clearInterval(interval);
+
+  const center = 90 + wind * 3;
+  const successZone = position > center - 20 && position < center + 20;
+
+  if (successZone) {
+    streak++;
+    document.getElementById('result').innerText = "¡Gol de campo! 🏈";
+  } else {
+    streak = 0;
+    document.getElementById('result').innerText = "Fallaste 😢";
+  }
+
+  document.getElementById('streak').innerText = streak;
+
+  if (streak > best) {
+    best = streak;
+    localStorage.setItem('bestStreak', best);
+    document.getElementById('bestStreak').innerText = best;
+  }
+
+  setTimeout(resetKick, 900);
+}
+
+function resetKick() {
+  document.getElementById('result').innerText = "";
+
+  const field = document.getElementById('field');
+  const angle = Math.random() * 20 - 10;
+  field.style.transform = `rotateY(${angle}deg)`;
+
+  newWind();
+  startIndicator();
+}
+
+newWind();
+startIndicator();
+</script>
+
+</body>
+</html>
